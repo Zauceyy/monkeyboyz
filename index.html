@@ -239,10 +239,15 @@
   .note{color:#6e6e73;font-size:13px;margin-top:14px}
   .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
   .modal.show{display:flex}
-  .modal .box{background:#1d1d1f;color:#f5f5f7;border-radius:22px;max-width:480px;width:100%;padding:34px;text-align:center}
+  .modal .box{background:#1d1d1f;color:#f5f5f7;border-radius:22px;max-width:480px;width:100%;padding:34px;text-align:center;
+    max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);display:flex;flex-direction:column}
   .modal h4{font-size:28px;font-weight:700;margin:6px 0 18px}
-  .modal ul{list-style:none;padding:0;margin:0 0 24px;text-align:left}
+  /* the picks list scrolls inside the box, so the buttons always stay on screen (16 awards don't fit on a phone) */
+  .modal ul{list-style:none;padding:0;margin:0 0 20px;text-align:left;overflow-y:auto;min-height:0;flex:1 1 auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .modal .box > *:not(ul){flex:none}
   .modal li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #333336;font-size:15px}
+  .modal li span:last-child{text-align:right;min-width:0;overflow-wrap:anywhere}
+  @media (max-width:520px){ .modal{padding:12px} .modal .box{padding:22px 18px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)} .modal .box > div:first-child{font-size:40px !important} .modal h4{font-size:22px;margin:2px 0 12px} .modal .row-btns .pill{flex:1} }
   .modal li span:first-child{color:#86868b}
   .modal li span:last-child{font-weight:600}
 
