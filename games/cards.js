@@ -9,14 +9,29 @@
 
   /* ------------------------------ card design data ------------------------------ */
   // Variant numbers decide rarity: #1–50 common … #100 is the one-of-one.
+  // Series 1 (#1–100, the originals). odds = chance per card slot; both series together add up to 1.
   const RAR = [
-    { id: 'common',    name: 'Common',    from: 1,   to: 50,  odds: .60,  color: '#8e949c' },
-    { id: 'uncommon',  name: 'Uncommon',  from: 51,  to: 75,  odds: .25,  color: '#2ea043' },
-    { id: 'rare',      name: 'Rare',      from: 76,  to: 88,  odds: .10,  color: '#2f81f7' },
-    { id: 'epic',      name: 'Epic',      from: 89,  to: 95,  odds: .04,  color: '#a371f7' },
-    { id: 'legendary', name: 'Legendary', from: 96,  to: 99,  odds: .009, color: '#f0b232' },
-    { id: 'mythic',    name: 'Mythic',    from: 100, to: 100, odds: .001, color: '#ff4fd8' },
+    { id: 'common',    name: 'Common',    from: 1,   to: 50,  odds: .30,   lvl: 0, color: '#8e949c', sym: '●' },
+    { id: 'uncommon',  name: 'Uncommon',  from: 51,  to: 75,  odds: .125,  lvl: 1, color: '#2ea043', sym: '◆' },
+    { id: 'rare',      name: 'Rare',      from: 76,  to: 88,  odds: .05,   lvl: 2, color: '#2f81f7', sym: '★' },
+    { id: 'epic',      name: 'Epic',      from: 89,  to: 95,  odds: .02,   lvl: 3, color: '#a371f7', sym: '★★' },
+    { id: 'legendary', name: 'Legendary', from: 96,  to: 99,  odds: .0045, lvl: 4, color: '#f0b232', sym: '★★★' },
+    { id: 'mythic',    name: 'Mythic',    from: 100, to: 100, odds: .0005, lvl: 5, color: '#ff4fd8', sym: '✪' },
   ];
+  // Series 2 (#101–11300): 11,200 Pokémon-style cards for every member (100,000+ in all). art: 'full' = picture covers the whole card.
+  const RAR2 = [
+    { id: 's2common',   name: 'Common',               from: 101,   to: 4600,  odds: .25,    lvl: 0, color: '#8e949c', sym: '●' },
+    { id: 's2uncommon', name: 'Uncommon',             from: 4601,  to: 7700,  odds: .13,    lvl: 1, color: '#2ea043', sym: '◆' },
+    { id: 's2rare',     name: 'Rare',                 from: 7701,  to: 9400,  odds: .07,    lvl: 2, color: '#2f81f7', sym: '★' },
+    { id: 's2holo',     name: 'Holo Rare',            from: 9401,  to: 10300,  odds: .03,    lvl: 2, color: '#15aabf', sym: '★H' },
+    { id: 's2double',   name: 'Double Rare',          from: 10301, to: 10800,  odds: .012,   lvl: 3, color: '#e8590c', sym: '★★', suffix: 'MAX' },
+    { id: 's2full',     name: 'Full Art',             from: 10801, to: 11080,  odds: .005,   lvl: 3, color: '#d6336c', sym: '★★', suffix: 'MAX', art: 'full' },
+    { id: 's2illus',    name: 'Illustration Rare',    from: 11081, to: 11210, odds: .002,   lvl: 4, color: '#7048e8', sym: '★★★', art: 'full', paint: true },
+    { id: 's2sir',      name: 'Special Illustration', from: 11211, to: 11265, odds: .0007,  lvl: 4, color: '#c2255c', sym: '★★★', suffix: 'MAX', art: 'full', paint: true },
+    { id: 's2hyper',    name: 'Hyper Rare',           from: 11266, to: 11293, odds: .00025, lvl: 5, color: '#e6a700', sym: '✦✦✦', suffix: 'MAX', art: 'full', gold: true },
+    { id: 's2crown',    name: 'Crown Rare',           from: 11294, to: 11300, odds: .00005, lvl: 5, color: '#ff4fd8', sym: '♛', suffix: '♛', art: 'full', gold: true, crown: true },
+  ];
+  const ALLRAR = RAR.concat(RAR2), S2_FIRST = 101, S2_LAST = 11300;
   const THEMES = [
     ['Jungle', 'linear-gradient(160deg,#1e5631,#4c9a2a 60%,#a4de02)'],
     ['Banana', 'linear-gradient(160deg,#ffe066,#ffd43b 50%,#f59f00)'],
@@ -68,11 +83,16 @@
     return list.filter(m => m && m.name);
   }
   const keyOf = name => String(name).trim().toLowerCase();
-  const rarityOf = v => RAR.find(r => v >= r.from && v <= r.to);
+  const rarityOf = v => ALLRAR.find(r => v >= r.from && v <= r.to);
+  const FORMS = ['Feral', 'Ancient', 'Future', 'Baby', 'Shadow', 'Radiant', 'Crystal', 'Turbo', 'Mecha', 'Pixel', 'Galactic', 'Tropical',
+    'Armored', 'Ghost', 'Wild', 'Royal', 'Street', 'Retro', 'Hyper', 'Mini', 'Mega', 'Spooky', 'Frosted', 'Burnt', 'Glitched', 'Swole', 'Sleepy', 'Haunted'];
+  const PAINT = ['saturate(1.9) contrast(1.25)', 'sepia(.35) saturate(1.6) contrast(1.1)', 'contrast(1.35) saturate(.7) brightness(1.08)',
+    'hue-rotate(25deg) saturate(1.7)', 'hue-rotate(-30deg) saturate(1.5) contrast(1.15)', 'grayscale(.4) contrast(1.4) brightness(1.1)'];
 
   // Everything about a card comes from (member, number), so every player sees the same card for the same number.
   function makeCard(m, v) {
-    const r = rng(hash(keyOf(m.name) + '#' + v)), rar = rarityOf(v), lvl = RAR.indexOf(rar);
+    if (v >= S2_FIRST) return makeCard2(m, v);
+    const r = rng(hash(keyOf(m.name) + '#' + v)), rar = rarityOf(v), lvl = rar.lvl;
     const theme = THEMES[(hash(keyOf(m.name)) + v * 7) % THEMES.length];
     let photoFx = '', fun = null, prefix = '', hue = 0;
     if (lvl === 1) { const fx = pick(r, PHOTO_FX); photoFx = fx[1]; prefix = fx[0]; }
@@ -89,6 +109,26 @@
     return { id: keyOf(m.name) + ':' + v, member: m, v, rar, lvl, theme, photoFx, fun, title, stats, power,
       move: pick(r, MOVES), dmg: 10 * (2 + Math.floor(r() * 8) + lvl * 2), flavor: pick(r, FLAVOR) };
   }
+  // Series 2: same idea, 11,200 numbers per member, named and styled like Pokémon cards
+  function makeCard2(m, v) {
+    const rar = rarityOf(v); if (!rar) return null;
+    const r = rng(hash(keyOf(m.name) + '##' + v)), lvl = rar.lvl;
+    const theme = THEMES[(hash(keyOf(m.name) + '#t') + v * 13) % THEMES.length];
+    const form = FORMS[(hash(keyOf(m.name)) + v * 31) % FORMS.length];
+    let photoFx = '', fun = null;
+    if (lvl === 1) photoFx = pick(r, PHOTO_FX)[1];
+    if (lvl >= 2 && r() < .5) fun = pick(r, FUN);
+    if (rar.id === 's2holo' || lvl === 3) photoFx = `hue-rotate(${Math.floor(r() * 360)}deg) saturate(1.3)`;
+    if (rar.paint) { photoFx = pick(r, PAINT); fun = null; }
+    if (rar.gold) { photoFx = 'sepia(.6) saturate(2.2) brightness(1.1) contrast(1.1)'; fun = null; }
+    const stats = pick(r, [[0, 1, 2], [3, 4, 5], [0, 3, 6], [1, 2, 7], [6, 5, 3], [4, 7, 0], [2, 5, 7], [1, 6, 4]]).map(i => ({
+      name: STATS[i], val: Math.min(99, 10 + Math.floor(r() * 68) + lvl * 6)
+    }));
+    const power = Math.round(stats.reduce((a, s) => a + s.val, 0) / 3 * (1 + lvl * .12));
+    const title = (rar.gold ? 'Golden ' : '') + form + ' ' + m.name + (rar.suffix ? ' ' + rar.suffix : '');
+    return { id: keyOf(m.name) + ':' + v, member: m, v, s2: true, rar, lvl, theme, photoFx, fun, title, stats, power,
+      move: pick(r, MOVES), dmg: 10 * (2 + Math.floor(r() * 8) + lvl * 2), flavor: pick(r, FLAVOR) };
+  }
   const SECRET = { id: 'secret:gerson-bobble', secret: true, lvl: 8 };
   // the rarest thing in the game: any card in a pack has a 1 in 137,500 chance to be this instead
   const TOKEN_ODDS = 1 / 137500;
@@ -100,7 +140,8 @@
   if (!S) S = { own: {}, firstAt: {}, packs: 3, last: Date.now(), opened: 0 };
   if (S.lucky == null) S.lucky = 0;
   // Lucky Packs (won from games): much better odds, and slot 5 is always Rare or better
-  const LUCKY_ODDS = { common: .30, uncommon: .30, rare: .25, epic: .10, legendary: .04, mythic: .01 };
+  const LUCKY_ODDS = { common: .15, uncommon: .15, rare: .125, epic: .05, legendary: .02, mythic: .005,
+    s2common: .12, s2uncommon: .13, s2rare: .13, s2holo: .07, s2double: .03, s2full: .012, s2illus: .005, s2sir: .002, s2hyper: .0008, s2crown: .0002 };
   function save() { LS.set('mb_cards', S); }
   function accrue() {
     const now = Date.now();
@@ -113,7 +154,7 @@
     if (id === SECRET.id) return SECRET;
     if (id === TOKEN.id) return TOKEN;
     const [k, v] = id.split(':'); const m = members().find(x => keyOf(x.name) === k);
-    return m ? makeCard(m, +v) : null;
+    return m && +v >= 1 && +v <= S2_LAST ? makeCard(m, +v) : null;
   }
 
   /* ------------------------------ looks ------------------------------ */
@@ -137,6 +178,41 @@
   .tc .st i::after{content:"";display:block;height:100%;width:var(--p);background:var(--rc)}
   .tc .fl{font-size:.55em;font-style:italic;color:#666;padding:.35em .7em 0;line-height:1.25;overflow:hidden;flex:1}
   .tc .no{position:absolute;bottom:.35em;right:.6em;font-size:.55em;color:#888;font-weight:700}
+  /* Pokémon-style card face */
+  .tc.pk .in{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 22%,#fffdf4),#fffdf4 45%)}
+  .tc.pk .top{align-items:center;padding:.3em .45em .15em;gap:.25em}
+  .tc.pk .top .sg{font-size:.42em;background:#222;color:#fff;border-radius:.4em;padding:.15em .35em;letter-spacing:.04em;flex:none}
+  .tc.pk .top .nm{flex:1;font-size:.82em}
+  .tc.pk .top .hp{font-size:.9em;color:#c92a2a;font-weight:900;white-space:nowrap} .tc.pk .top .hp small{font-size:.5em;margin-right:.1em}
+  .tc.pk .top .ty{width:1.25em;height:1.25em;border-radius:50%;background:var(--tc);display:grid;place-items:center;font-size:.7em;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+  .tc.pk .art{height:39%;border:.18em solid color-mix(in srgb,var(--rc) 70%,#ccc);box-shadow:none}
+  .tc.pk .sub{font-size:.5em;padding:.25em .9em 0}
+  .tc.pk .atks{margin:.15em .5em 0;display:grid;gap:.1em}
+  .tc.pk .atks .a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.35em;font-size:.5em;line-height:1.15;border-bottom:1px solid rgba(0,0,0,.08);padding:.12em 0}
+  .tc.pk .atks .c{letter-spacing:-.15em;font-size:.95em;white-space:nowrap}
+  .tc.pk .atks .n{min-width:0} .tc.pk .atks .n b{display:block;font-size:1.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tc.pk .atks .n small{display:block;font-size:.8em;color:#666;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tc.pk .atks .dm{font-weight:900;font-size:1.15em}
+  .tc.pk .wrr{display:flex;justify-content:space-between;font-size:.42em;color:#444;margin:.3em .9em 0;gap:.3em;white-space:nowrap}
+  .tc.pk .fl{font-size:.44em;padding:.25em .9em 0;flex:1}
+  .tc.pk .bot{display:flex;justify-content:space-between;font-size:.45em;font-weight:800;color:#777;padding:0 .9em .5em}
+  .tc.pk .bot span:first-child{color:var(--rc)}
+  /* full art: picture covers the card, text floats on top */
+  .tc.fa .in{background:var(--bg)}
+  .tc.fa .art{position:absolute;inset:0;height:auto;margin:0;border:0;border-radius:0}
+  .tc.fa .art img{left:0;right:0;width:100%;height:100%;border-radius:0;object-position:50% 25%}
+  .tc.fa .top,.tc.fa .sub,.tc.fa .atks,.tc.fa .wrr,.tc.fa .fl,.tc.fa .bot{position:relative;z-index:1}
+  .tc.fa .top{background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,0))}
+  .tc.fa .sub{margin-top:auto;color:#fff;text-shadow:0 1px 2px #000} .tc.fa .sub b{color:#fff}
+  .tc.fa .atks{background:rgba(255,255,255,.82);border-radius:.5em;padding:.15em .4em;margin-top:.2em}
+  .tc.fa .wrr{background:rgba(255,255,255,.75);border-radius:.4em;padding:.15em .4em}
+  .tc.fa .fl{display:none}
+  .tc.fa .bot{color:#fff;text-shadow:0 1px 2px #000;padding-top:.3em}
+  .tc.gold{background:linear-gradient(135deg,#8a6500,#ffe680 30%,#b8860b 55%,#fff3bf 75%,#8a6500)}
+  .tc.gold .top .nm,.tc.gold .top .hp{color:#6b4e00}
+  .tc.gold .atks{background:rgba(255,243,191,.9)}
+  .tc.crown{background:linear-gradient(135deg,#ff6b6b,#ffd43b,#69db7c,#4dabf7,#b197fc,#ff6b6b);background-size:300% 300%;animation:tcCrown 4s linear infinite}
+  @keyframes tcCrown{to{background-position:300% 0}}
   .tc .glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:color-dodge;opacity:0}
   .tc.holo .glare{opacity:.55;background:linear-gradient(115deg,transparent 20%,rgba(255,0,170,.45) 35%,rgba(0,255,255,.45) 45%,rgba(255,255,0,.45) 55%,transparent 70%);background-size:250% 250%;background-position:var(--gx,50%) var(--gy,50%);animation:tcHolo 5s linear infinite}
   .tc.shiny .art::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--gx,30%) var(--gy,30%),rgba(255,255,255,.55),transparent 45%);mix-blend-mode:overlay}
@@ -310,6 +386,10 @@
   .tc-modal.show{display:flex}
   .tc-modal .x{position:absolute;top:14px;right:16px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px;cursor:pointer}
   .tc-modal .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;perspective:1000px}
+  .tc-modal .row.mass{max-height:calc(100dvh - 120px);overflow-y:auto;gap:10px;max-width:1100px;padding:4px}
+  .mass-sum{flex-basis:100%;text-align:center;color:#fff;font-size:15px;line-height:1.6;margin-bottom:6px}
+  .mass-more{flex-basis:100%;text-align:center;color:#bbb;font-size:14px}
+  .cards-h{flex-basis:100%;grid-column:1/-1;margin:18px 0 4px;font-size:15px;color:var(--ink2)}
   .tc-modal .hint{color:#d2d2d7;font-size:14px;text-align:center}
   .tc-modal .big{perspective:900px}
   .flip{transition:transform .5s ease;transform-style:preserve-3d}
@@ -349,21 +429,39 @@
         <div class="fl">You found him. He has been bobbling this whole time.</div><span class="no">000/000</span></div><div class="glare"></div>`;
       return d;
     }
-    d.className = 'tc ' + c.rar.id + (c.lvl >= 2 ? ' holo' : '') + (c.lvl >= 3 ? ' shiny' : '');
+    // Pokémon-style face: HP, type, all 4 battle attacks (exactly what the card does in Card Battle), weakness / resistance / retreat
+    const f = fighter(c), rar = c.rar, full = rar.art === 'full';
+    d.className = 'tc pk ' + rar.id + (c.lvl >= 2 ? ' holo' : '') + (c.lvl >= 3 ? ' shiny' : '') + (full ? ' fa' : '') + (rar.gold ? ' gold' : '') + (rar.crown ? ' crown' : '');
     if (w) d.style.setProperty('--w', w + 'px');
-    d.style.setProperty('--rc', c.rar.color); d.style.setProperty('--bg', c.theme[1]);
+    d.style.setProperty('--rc', rar.color); d.style.setProperty('--bg', c.theme[1]); d.style.setProperty('--tc', TYPES[f.type].c);
     d.style.setProperty('--fx', c.photoFx || 'none'); d.style.setProperty('--tf', c.fun ? c.fun[1] : 'none');
-    const img = okImg(c.member.img);
+    const img = okImg(c.member.img), rd = x => Math.max(10, Math.round(x / 10) * 10);
+    const atks = f.moves.map(m => {
+      const mt = moveType(m, f), k = m.key;
+      let dmg = '', cost = 2;
+      if (m.kind !== 'sp') { dmg = rd(f.atk * m.pow); cost = m.pow > 1.1 ? 3 : 2; }
+      else if (k === 'Rage') { dmg = rd(f.atk * 1.5); cost = 3; }
+      else if (k === 'Yapping') dmg = rd(f.atk * .42) + '×3';
+      else if (k === 'Luck') { dmg = rd(f.atk * 2) + '?'; cost = 3; }
+      else if (k === 'Skill') dmg = rd(f.atk * .85);
+      else if (k === 'Brain Cells') dmg = rd(f.atk * 1.05);
+      else cost = 1;
+      const e = mt ? TYPES[mt].e : '⭐';
+      return `<div class="a"><span class="c">${e.repeat(cost)}</span><span class="n"><b>${esc(m.name)}</b>${m.kind === 'sp' ? `<small>${esc(m.d)}</small>` : ''}</span><span class="dm">${dmg}</span></div>`;
+    }).join('');
+    const wk = weakTo(f.type)[0], rs = resists(f.type)[0], ret = 1 + hash(c.id + '#ret') % 3;
+    const stage = c.s2 ? (c.lvl >= 3 ? (rar.suffix === '♛' ? 'CROWN' : 'MAX') : c.lvl === 2 ? 'STAGE 2' : c.lvl === 1 ? 'STAGE 1' : 'BASIC') : (c.lvl >= 4 ? 'LEGEND' : c.lvl >= 2 ? 'STAGE 1' : 'BASIC');
+    const num = c.s2 ? `${c.v}/${S2_LAST}` : `${String(c.v).padStart(3, '0')}/100`;
     d.innerHTML = `<div class="in">
-        <div class="top"><span class="nm">${esc(c.title)}</span><span class="pw">${c.power} PWR</span></div>
+        <div class="top"><span class="sg">${stage}</span><span class="nm">${esc(c.title)}</span><span class="hp"><small>HP</small>${f.max}</span><span class="ty" title="${f.type}">${TYPES[f.type].e}</span></div>
         <div class="art">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</div>
-        <div class="sub"><span>${esc(c.theme[0])}${c.fun ? ' · ' + esc(c.fun[0]) : ''}</span><b>${c.rar.name}</b></div>
-        <div class="mv"><b>${esc(c.move)}</b><span>${c.dmg}</span></div>
-        <div class="st">${c.stats.map(s => `<div><span>${s.name}</span><i style="--p:${s.val}%"></i><span>${s.val}</span></div>`).join('')}</div>
+        <div class="sub"><span>${esc(c.theme[0])} ${esc(f.type)} type${c.fun ? ' · ' + esc(c.fun[0]) : ''}</span><b>${esc(rar.name)}</b></div>
+        <div class="atks">${atks}</div>
+        <div class="wrr"><span>weak ${wk ? TYPES[wk].e + '×2' : '—'}</span><span>resist ${rs ? TYPES[rs].e + '−30' : '—'}</span><span>retreat ${'⚪'.repeat(ret)}</span></div>
         <div class="fl">${esc(c.flavor)}</div>
-        <span class="no">${String(c.v).padStart(3, '0')}/100</span>
+        <div class="bot"><span>${c.s2 ? 'S2' : 'S1'} ${rar.sym}</span><span>${num}</span></div>
       </div><div class="glare"></div>`;
-    if (c.lvl >= 4) for (let i = 0; i < 5; i++) { const s = document.createElement('span'); s.className = 'spk'; s.textContent = '✦';
+    if (c.lvl >= 4) for (let i = 0; i < 5; i++) { const s = document.createElement('span'); s.className = 'spk'; s.textContent = rar.crown ? '♛' : '✦';
       s.style.left = (10 + Math.random() * 75) + '%'; s.style.top = (8 + Math.random() * 45) + '%'; s.style.animationDelay = (Math.random() * 1.8) + 's'; d.appendChild(s); }
     return d;
   }
@@ -392,21 +490,48 @@
     if (Math.random() < TOKEN_ODDS) return TOKEN;
     const ms = members(); const m = ms[Math.floor(Math.random() * ms.length)];
     let x = Math.random(), rar = RAR[0];
-    for (const r of RAR.slice().reverse()) { const o = lucky ? LUCKY_ODDS[r.id] : r.odds; if (x < o) { rar = r; break; } x -= o; }
+    for (const r of ALLRAR.slice().reverse()) { const o = lucky ? LUCKY_ODDS[r.id] : r.odds; if (x < o) { rar = r; break; } x -= o; }
     const v = rar.from + Math.floor(Math.random() * (rar.to - rar.from + 1));
     return makeCard(m, v);
   }
-  function openPack(lucky) {
-    lucky = lucky === true;
-    accrue();
-    if (lucky) { if (S.lucky < 1) return; S.lucky--; }
-    else { if (S.packs < 1) return; S.packs--; if (S.packs < PACK_MAX && S.last > Date.now()) S.last = Date.now(); }
+  // takes one pack and returns its 5 cards (null if you have none)
+  function rollPack(lucky) {
+    if (lucky) { if (S.lucky < 1) return null; S.lucky--; }
+    else { if (S.packs < 1) return null; S.packs--; if (S.packs < PACK_MAX && S.last > Date.now()) S.last = Date.now(); }
     S.opened++;
     const cards = Array.from({ length: 5 }, () => rollCard(lucky));
     // at least one uncommon or better in every pack; Lucky Packs: at least one Rare or better
     if (lucky && cards.every(c => c.lvl < 2)) { const m = members()[Math.floor(Math.random() * members().length)]; cards[4] = makeCard(m, 76 + Math.floor(Math.random() * 13)); }
-    if (cards.every(c => c.lvl === 0)) { const m = cards[4].member; cards[4] = makeCard(m, 51 + Math.floor(Math.random() * 25)); }
-    cards.sort((a, b) => a.lvl - b.lvl);
+    if (cards.every(c => c.lvl === 0)) { const m = cards[4].member; cards[4] = Math.random() < .5 ? makeCard(m, 51 + Math.floor(Math.random() * 25)) : makeCard(m, 4601 + Math.floor(Math.random() * 3100)); }
+    return cards.sort((a, b) => a.lvl - b.lvl);
+  }
+  // Open every pack you have at once and show the haul, rarest first
+  function openAll(lucky) {
+    accrue();
+    const n = lucky ? S.lucky : S.packs; if (n < 1) return;
+    let cards = [], fresh = new Set();
+    for (let i = 0; i < n; i++) { const p = rollPack(lucky); if (!p) break; p.forEach(c => { if (!S.own[c.id] && !fresh.has(c.id)) fresh.add(c.id); addCard(c.id); }); cards = cards.concat(p); }
+    save(); render();
+    cards.sort((a, b) => (b.token ? 9 : b.lvl) - (a.token ? 9 : a.lvl) || (b.v || 0) - (a.v || 0));
+    cards.filter(c => c.token || c.lvl >= 3).forEach(c => Feed.post(c));
+    if (cards.some(c => c.token)) tokenParty(); else beep(FLIP_SOUND[Math.min(5, cards[0].lvl)], .07, cards[0].lvl >= 4 ? 'square' : 'triangle');
+    const M = modal(); M.row.innerHTML = ''; M.row.classList.add('mass');
+    const counts = {}; cards.forEach(c => { const k = c.token ? 'Pirate Token' : c.rar.name; counts[k] = (counts[k] || 0) + 1; });
+    const sum = document.createElement('div'); sum.className = 'mass-sum';
+    sum.innerHTML = `<b>${n} ${lucky ? 'Lucky ' : ''}pack${n === 1 ? '' : 's'} · ${cards.length} cards · ${fresh.size} new</b><br>` +
+      Object.keys(counts).map(k => `${k} ×${counts[k]}`).join(' · ');
+    M.row.appendChild(sum);
+    const size = window.innerWidth < 600 ? 96 : 120, SHOW = 60;
+    cards.slice(0, SHOW).forEach(c => { const el = cardEl(c, size); if (fresh.has(c.id)) { const t = document.createElement('span'); t.className = 'new'; t.textContent = 'NEW'; el.appendChild(t); } el.onclick = () => { M.row.classList.remove('mass'); bigView(c); }; M.row.appendChild(el); });
+    if (cards.length > SHOW) { const more = document.createElement('p'); more.className = 'mass-more'; more.textContent = `+ ${cards.length - SHOW} more common cards, all added to your collection.`; M.row.appendChild(more); }
+    M.hint.textContent = cards[0].lvl >= 3 || cards[0].token ? `🔥 Best pull: ${cards[0].token ? 'THE PIRATE TOKEN' : cards[0].title}` : 'Tap any card to see it big.';
+    M.box.classList.add('show'); document.body.style.overflow = 'hidden';
+  }
+  function openPack(lucky) {
+    lucky = lucky === true;
+    accrue();
+    const cards = rollPack(lucky); if (!cards) return;
+    if (modalEls) modalEls.row.classList.remove('mass');
     const fresh = cards.map(c => !S.own[c.id]);
     cards.forEach(c => addCard(c.id)); save(); render();
     const M = modal(); M.row.innerHTML = ''; M.hint.textContent = lucky ? '🍀 Lucky Pack! Tap each card to flip it' : 'Tap each card to flip it';
@@ -456,14 +581,14 @@
     toast('🏴‍☠️ YOU PULLED THE PIRATE TOKEN. 1 in 137,500. Screenshot it!');
   }
   function bigView(c) {
-    const M = modal(); M.row.innerHTML = '';
-    const w = Math.min(320, window.innerWidth - 60, (window.innerHeight - 160) * 5 / 7);
+    const M = modal(); M.row.innerHTML = ''; M.row.classList.remove('mass');
+    const w = Math.min(340, window.innerWidth - 60, (window.innerHeight - 160) * 5 / 7);
     const wrap = document.createElement('div'); wrap.className = 'big';
     const card = cardEl(c, Math.round(w)); wrap.appendChild(card); M.row.appendChild(wrap); tilt(card);
     const n = S.own[c.id] || 0;
     M.hint.textContent = c.token ? `🏴‍☠️ The Pirate Token. 1 in 137,500 per card. You have ${n}.` :
       c.secret ? 'The secret card. Only people who found the easter egg have this.' :
-      `${c.rar.name} · #${c.v} of 100 · you have ${n}${n > 1 ? ' (' + (n - 1) + ' extra)' : ''}`;
+      `${c.s2 ? 'Series 2' : 'Series 1'} · ${c.rar.name} · #${c.v} of ${c.s2 ? S2_LAST.toLocaleString() : 100} · you have ${n}${n > 1 ? ' (' + (n - 1) + ' extra)' : ''}`;
     M.box.classList.add('show'); document.body.style.overflow = 'hidden';
   }
 
@@ -494,6 +619,7 @@
       ul.innerHTML = '';
       if (!this.list.length) { ul.innerHTML = '<li class="empty" style="cursor:default">Nobody has pulled anything rare yet. Be the first!</li>'; return; }
       const colors = { Epic: '#a371f7', Legendary: '#f0b232', Mythic: '#ff4fd8', 'Pirate Token': '#f5b700', Secret: '#20c997' };
+      RAR2.forEach(r => { if (r.lvl >= 3) colors[r.name] = r.color; });
       this.list.forEach(p => {
         const li = document.createElement('li'); li.style.setProperty('--rc', colors[p.rarity] || '#888');
         const c = cardById(p.card || '');
@@ -501,7 +627,7 @@
         const ago = Math.max(0, Date.now() - p.t), mins = Math.floor(ago / 60000);
         const when = mins < 1 ? 'just now' : mins < 60 ? mins + 'm ago' : mins < 1440 ? Math.floor(mins / 60) + 'h ago' : Math.floor(mins / 1440) + 'd ago';
         li.innerHTML = `<img alt="" src="${esc(img)}"><div><b>${esc(p.name)}</b> pulled <span class="c">${esc(p.title)}</span><small>${esc(p.rarity)} · ${when}</small></div>`;
-        if (['Mythic', 'Pirate Token'].includes(p.rarity)) li.classList.add('big');
+        if (['Mythic', 'Pirate Token', 'Hyper Rare', 'Crown Rare'].includes(p.rarity)) li.classList.add('big');
         if (old && !old.has(p.t + p.card)) li.classList.add('fresh');
         if (c) li.onclick = () => bigView(c);
         ul.appendChild(li);
@@ -518,12 +644,16 @@
     if (!root) return;
     accrue();
     const ms = members(), total = ms.length * 100, have = owned().filter(id => id !== SECRET.id);
-    const haveReal = have.filter(id => ms.some(m => id.startsWith(keyOf(m.name) + ':'))).length;
+    const real = have.filter(id => ms.some(m => id.startsWith(keyOf(m.name) + ':')));
+    const isS2 = id => +id.split(':')[1] >= S2_FIRST;
+    const haveReal = real.filter(id => !isS2(id)).length, have2 = real.filter(isS2).length;
     root.querySelector('.packs-n').textContent = S.packs;
     root.querySelector('.open-btn').disabled = S.packs < 1;
     root.querySelector('.lucky-n').textContent = S.lucky || 0;
     root.querySelector('.lucky-btn').disabled = !(S.lucky > 0);
-    root.querySelector('.prog-t').textContent = `${haveReal} / ${total} cards collected` + (S.own[SECRET.id] ? ' · 🤫 secret found' : '') + (S.own[TOKEN.id] ? ' · 🏴‍☠️ PIRATE TOKEN' : '');
+    const oa = root.querySelector('.openall-btn'), la = root.querySelector('.luckyall-btn');
+    oa.hidden = S.packs < 2; oa.textContent = `Open all ${S.packs}`; la.hidden = !(S.lucky > 1); la.textContent = `Open all ${S.lucky}`;
+    root.querySelector('.prog-t').textContent = `Series 1: ${haveReal} / ${total} · Series 2: ${have2.toLocaleString()} / ${(ms.length * 11200).toLocaleString()}` + (S.own[SECRET.id] ? ' · 🤫 secret found' : '') + (S.own[TOKEN.id] ? ' · 🏴‍☠️ PIRATE TOKEN' : '');
     root.querySelector('.prog-bar').style.width = (haveReal / total * 100).toFixed(2) + '%';
     const d = dupes(), tr = root.querySelector('.trade-btn');
     tr.textContent = `Trade 5 extras for a pack (${d} extra${d === 1 ? '' : 's'})`; tr.disabled = d < 5;
@@ -531,7 +661,7 @@
     const chips = root.querySelector('.chips'); chips.innerHTML = '';
     [['all', 'All']].concat(ms.map(m => [keyOf(m.name), m.name])).forEach(([k, n]) => {
       const b = document.createElement('button'); b.textContent = n; b.className = filter === k ? 'on' : '';
-      if (k !== 'all') { const c = have.filter(id => id.startsWith(k + ':')).length; b.textContent = `${n} ${c}/100`; }
+      if (k !== 'all') { const mine = have.filter(id => id.startsWith(k + ':')), c1 = mine.filter(id => !isS2(id)).length, c2 = mine.length - c1; b.textContent = `${n} ${c1}/100${c2 ? ' +' + c2 : ''}`; }
       b.onclick = () => { filter = k; render(); }; chips.appendChild(b);
     });
     const grid = root.querySelector('.cards-grid'); grid.innerHTML = '';
@@ -541,6 +671,9 @@
     } else {
       const m = ms.find(x => keyOf(x.name) === filter);
       list = m ? Array.from({ length: 100 }, (_, i) => makeCard(m, i + 1)).map(c => S.own[c.id] ? c : { missing: true, v: c.v, rar: c.rar }) : [];
+      // Series 2 is too big to show empty slots, so just the ones you own, rarest first
+      if (m) { const s2 = have.filter(id => id.startsWith(filter + ':') && isS2(id)).map(cardById).filter(Boolean).sort((a, b) => b.v - a.v);
+        if (s2.length) list = list.concat([{ heading: `Series 2 · ${s2.length} of 11,200` }], s2); }
     }
     if (filter === 'all') {
       if (sort === 'new') list.sort((a, b) => (S.firstAt[b.id] || 0) - (S.firstAt[a.id] || 0));
@@ -549,6 +682,7 @@
     }
     if (!list.length) { grid.innerHTML = '<p class="cards-empty">No cards yet. Open a pack to start your collection!</p>'; return; }
     list.forEach(c => {
+      if (c.heading) { const h = document.createElement('h4'); h.className = 'cards-h'; h.textContent = c.heading; grid.appendChild(h); return; }
       if (c.missing) { const d = document.createElement('div'); d.className = 'tc missing'; d.innerHTML = `<div class="in">#${c.v}</div>`; d.title = c.rar.name + ' #' + c.v; grid.appendChild(d); return; }
       const el = cardEl(c); const n = S.own[c.id];
       if (n > 1) { const b = document.createElement('span'); b.className = 'cnt'; b.textContent = '×' + n; el.appendChild(b); }
@@ -576,11 +710,12 @@
     css(); root = r;
     root.innerHTML = `<div class="cards-ui">
       <div class="cards-top">
-        <div class="packinfo"><span>🎁 Packs: <b class="packs-n">0</b></span><button class="cards-btn open-btn">Open a pack</button><span class="timer"></span></div>
-        <div class="packinfo"><span>🍀 Lucky: <b class="lucky-n">0</b></span><button class="cards-btn lucky-btn" style="background:#40c057;color:#fff">Open Lucky Pack</button></div>
+        <div class="packinfo"><span>🎁 Packs: <b class="packs-n">0</b></span><button class="cards-btn open-btn">Open a pack</button><button class="cards-btn ghost openall-btn" hidden></button><span class="timer"></span></div>
+        <div class="packinfo"><span>🍀 Lucky: <b class="lucky-n">0</b></span><button class="cards-btn lucky-btn" style="background:#40c057;color:#fff">Open Lucky Pack</button><button class="cards-btn ghost luckyall-btn" hidden></button></div>
         <div class="cards-prog"><small class="prog-t"></small><div class="bar"><i class="prog-bar"></i></div></div>
       </div>
-      <p class="cards-odds" style="margin-top:12px">Every member has 100 cards: #1–50 Common · 51–75 Uncommon · 76–88 Holo Rare · 89–95 Shiny Epic · 96–99 Legendary · #100 Golden one-of-one · 🏴‍☠️ Pirate Token: 1 in 137,500. 3 free packs every 3 minutes (saves up to 10). 🍀 <b>Lucky Packs</b> have way better odds and always have a Rare or better: win them in Card Battle, Whack-a-Monkey, the Monkey Race, Flappy Monkey (1 per 10 points) and Banana Blocks (1 per 10 lines).</p>
+      <p class="cards-odds" style="margin-top:12px"><b>Series 1</b> (100 per member): #1–50 Common · 51–75 Uncommon · 76–88 Holo Rare · 89–95 Shiny Epic · 96–99 Legendary · #100 Golden one-of-one.
+        <b>Series 2</b> (11,200 per member, 100,000+ total): Common · Uncommon · Rare · Holo Rare · Double Rare · Full Art · Illustration Rare · Special Illustration · Hyper Rare (gold, 28 each) · Crown Rare (7 each). Every card's 4 printed attacks are the ones it uses in Card Battle. 🏴‍☠️ Pirate Token: 1 in 137,500. 3 free packs every 3 minutes (saves up to 10). 🍀 <b>Lucky Packs</b> have way better odds and always have a Rare or better: win them in Card Battle, Whack-a-Monkey, the Monkey Race, Flappy Monkey (1 per 10 points) and Banana Blocks (1 per 10 lines).</p>
       <div class="cards-views"><button class="v-col on">📒 Collection</button><button class="v-bt">⚔️ Card Battle</button><button class="v-tr">🤝 Trade</button></div>
       <div class="battle" hidden></div>
       <div class="trade" hidden></div>
@@ -603,6 +738,8 @@
     nm.onchange = () => { LS.set('mb_flappy_name', nm.value.trim().slice(0, 16)); };
     root.querySelector('.open-btn').onclick = () => openPack(false);
     root.querySelector('.lucky-btn').onclick = () => openPack(true);
+    root.querySelector('.openall-btn').onclick = () => openAll(false);
+    root.querySelector('.luckyall-btn').onclick = () => openAll(true);
     root.querySelector('.trade-btn').onclick = tradeIn;
     root.querySelector('.sort').onchange = e => { sort = e.target.value; render(); };
     const setView = v => {
@@ -1213,7 +1350,7 @@
   /* ------------------------------ Trading (online, 1 on 1) ------------------------------ */
   // Both players offer up to 5 cards, both lock in, both confirm, then the cards swap on both screens.
   const TMAX = 5;
-  const tradeOk = id => typeof id === 'string' && id !== SECRET.id && (id === TOKEN.id || (/^[a-z0-9 _.-]+:(\d{1,3})$/i.test(id) && +id.split(':')[1] >= 1 && +id.split(':')[1] <= 100)) && !!cardById(id);
+  const tradeOk = id => typeof id === 'string' && id !== SECRET.id && (id === TOKEN.id || (/^[a-z0-9 _.-]+:(\d{1,5})$/i.test(id) && +id.split(':')[1] >= 1 && +id.split(':')[1] <= S2_LAST)) && !!cardById(id);
   const Trade = {
     peer: null, conn: null, host: false, opp: 'Friend', me: '', mine: [], theirs: [], lockMe: false, lockThem: false, confMe: false, confThem: false, done: false, all: false, on: false,
     el() { return root.querySelector('.trade'); }, E(s) { return this.el().querySelector(s); },

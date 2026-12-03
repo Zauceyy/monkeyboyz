@@ -480,8 +480,16 @@ function renderAwards(){
       const r = el('div','row'); r.style.marginTop = '8px';
       const th = el('img','thumb'); th.style.cssText = 'width:52px;height:52px'; th.src = x.img || ''; th.alt = '';
       const nm = input(x.name, 'Name', v => x.name = v); nm.classList.add('grow');
+      // a video saved earlier under this name moves onto the nominee itself
+      if (!x.video && c.videos && x.name && c.videos[x.name]) { x.video = c.videos[x.name]; delete c.videos[x.name]; }
       r.append(th, nm, picButton(x.img ? 'Change picture/GIF' : 'Add picture/GIF', u => x.img = u), mini(c.extras, xi));
       ex.appendChild(r);
+      const vr = el('div','vrow'); vr.style.marginLeft = '62px';
+      const vt = el('img','vprev'); vt.src = x.video ? vThumb(x.video) : ''; vt.alt = ''; if (!x.video) vt.style.display = 'none';
+      const vl = input(x.video, '🎬 Video link (optional): YouTube or Drive', v => { x.video = v.trim(); vt.src = vThumb(x.video); vt.style.display = x.video ? '' : 'none'; }); vl.classList.add('grow');
+      vr.append(vt, vl, picButton(x.video ? 'Replace video' : 'Upload video', u => x.video = u, 'video/*'));
+      if (x.video) { const rmv = el('button','btn danger small','Remove video'); rmv.onclick = () => { x.video = ''; render(); dirty(); }; vr.appendChild(rmv); }
+      ex.appendChild(vr);
     });
     const addX = el('button','btn ghost small','+ Add other nominee'); addX.style.marginTop = '8px';
     addX.onclick = () => { (c.extras = c.extras || []).push({ name: '', img: '' }); render(); dirty(); };
@@ -507,9 +515,8 @@ function vThumb(u){
 function videoSection(c){
   const box = el('div','vids');
   box.appendChild(el('div', null, '🎬 Videos')).style.cssText = 'font-weight:600;font-size:14px;margin-bottom:2px';
-  box.appendChild(el('div','hint','Attach a clip to a nominee. Voters get a ▶ Watch button on that choice.')).style.margin = '0 0 4px';
-  const names = (c.nominees === 'all' || !Array.isArray(c.nominees) ? C.members.map(m => m.name) : c.nominees)
-    .concat((c.extras || []).map(x => x && x.name).filter(Boolean));
+  box.appendChild(el('div','hint','Attach a clip to a member nominee. Voters get a ▶ Watch button on that choice. (Other nominees have their own video box above.)')).style.margin = '0 0 4px';
+  const names = (c.nominees === 'all' || !Array.isArray(c.nominees) ? C.members.map(m => m.name) : c.nominees).filter(Boolean);
   c.videos = c.videos || {};
   Object.keys(c.videos).forEach(n => {
     const r = el('div','vrow'), th = el('img','vprev'); th.src = vThumb(c.videos[n]); th.alt = '';
@@ -521,7 +528,10 @@ function videoSection(c){
   const free = names.filter(n => !c.videos[n]);
   if (!free.length) { if (names.length) box.appendChild(el('div','hint','Every nominee has a video.')); return box; }
   const add = el('div','vadd'), sel = el('select','field');
-  free.forEach(n => { const o = el('option', null, n); o.value = n; sel.appendChild(o); });
+  const fill = () => { const keep = sel.value; sel.innerHTML = '';
+    const now = (c.nominees === 'all' || !Array.isArray(c.nominees) ? C.members.map(m => m.name) : c.nominees).filter(n => n && !c.videos[n]);
+    now.forEach(n => { const o = el('option', null, n); o.value = n; sel.appendChild(o); }); if (now.includes(keep)) sel.value = keep; };
+  fill(); sel.onfocus = fill; sel.onmousedown = fill;
   const url = el('input','field'); url.placeholder = 'Paste a YouTube or Drive link'; url.style.flex = '1'; url.style.minWidth = '200px';
   const go = el('button','btn small','Add video');
   go.onclick = () => {

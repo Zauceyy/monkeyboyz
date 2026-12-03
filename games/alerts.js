@@ -1,8 +1,9 @@
 /* Site-wide alerts: everyone on monkeyboyz.cool sees a banner when someone pulls a super rare card
    (Legendary, Golden #100, Pirate Token, the secret) or loses an online 1v1. Polls the backend every ~25s. */
 (function () {
-  const BIG = { Legendary: '#f0b232', Mythic: '#ff4fd8', 'Pirate Token': '#f5b700', Secret: '#20c997' };
-  const LABEL = { Legendary: 'a LEGENDARY card', Mythic: 'a GOLDEN one-of-one', 'Pirate Token': 'THE PIRATE TOKEN', Secret: 'the SECRET card' };
+  const BIG = { Legendary: '#f0b232', Mythic: '#ff4fd8', 'Pirate Token': '#f5b700', Secret: '#20c997', 'Special Illustration': '#c2255c', 'Hyper Rare': '#e6a700', 'Crown Rare': '#ff4fd8' };
+  const LABEL = { Legendary: 'a LEGENDARY card', Mythic: 'a GOLDEN one-of-one', 'Pirate Token': 'THE PIRATE TOKEN', Secret: 'the SECRET card',
+    'Special Illustration': 'a SPECIAL ILLUSTRATION card', 'Hyper Rare': 'a GOLD HYPER RARE', 'Crown Rare': 'a CROWN RARE (1 of 5)' };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const myName = () => { try { return String(JSON.parse(localStorage.getItem('mb_flappy_name')) || '').trim().toLowerCase(); } catch (e) { return ''; } };
   const device = () => { let id = null; try { id = localStorage.getItem('mb_voter'); } catch (e) {} if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); try { localStorage.setItem('mb_voter', id); } catch (e) {} } return id; };
@@ -63,7 +64,7 @@
     (d.pulls || []).slice().reverse().forEach(p => {
       if (!(p.t > last) || !BIG[p.rarity]) return; newest = Math.max(newest, p.t);
       if (me && String(p.name).trim().toLowerCase() === me) return;   // you already saw your own pull
-      const huge = p.rarity === 'Mythic' || p.rarity === 'Pirate Token';
+      const huge = ['Mythic', 'Pirate Token', 'Hyper Rare', 'Crown Rare'].includes(p.rarity);
       push({ icon: p.rarity === 'Pirate Token' ? '🏴‍☠️' : p.rarity === 'Secret' ? '🤫' : huge ? '👑' : '🌟', color: BIG[p.rarity],
         html: `<b>${esc(p.name)}</b> just pulled ${LABEL[p.rarity]}: <b>${esc(p.title)}</b>!`, sub: 'Monkey Cards · tap to open packs', go: '#games',
         party: huge ? ['🍌', '✨', '🎉', '💰', '🐒'] : null });

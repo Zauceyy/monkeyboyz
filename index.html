@@ -74,6 +74,12 @@
   .hero .shot{max-width:1000px;margin:56px auto 0;border-radius:28px;overflow:hidden}
   .hero-row{display:flex;gap:16px;justify-content:center;align-items:stretch;max-width:1240px;margin:56px auto 0}
   .hero-row .shot{margin:0;flex:1 1 auto;min-width:0}
+  .shot.live{position:relative;aspect-ratio:16/9;background:#000;box-shadow:0 0 0 3px #e5484d,0 20px 60px rgba(229,72,77,.35)}
+  .shot.live iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .live-tag{position:absolute;top:14px;left:14px;z-index:2;background:#e5484d;color:#fff;font-weight:800;font-size:13px;letter-spacing:.08em;padding:6px 12px;border-radius:980px;display:flex;align-items:center;gap:7px;pointer-events:none}
+  .live-tag i{width:8px;height:8px;border-radius:50%;background:#fff;animation:livePulse 1.2s ease-in-out infinite}
+  @keyframes livePulse{50%{opacity:.25}}
+  .eyebrow.is-live{color:#e5484d;font-weight:700}
   .dc-side{flex:0 0 220px;background:var(--tile);border-radius:28px;padding:20px 18px;text-align:left;display:flex;flex-direction:column;gap:12px;min-height:0}
   .dcs-head{display:flex;align-items:center;gap:8px;color:#5865f2;text-decoration:none;font-size:17px}
   .dcs-head svg{width:24px;height:24px}
@@ -484,7 +490,7 @@
       <a class="lnk" href="https://www.youtube.com/@YTMonkeyBoyz?sub_confirmation=1" target="_blank" rel="noopener">Subscribe</a>
     </div>
     <div class="hero-row">
-      <div class="shot reveal"><img id="bannerImg" alt="The MonkeyBoyz"></div>
+      <div class="shot reveal" id="heroShot"><img id="bannerImg" alt="The MonkeyBoyz"></div>
       <aside class="dc-side reveal" id="dcSide" hidden aria-label="Discord activity">
         <a class="dcs-head" href="#discord"><svg><use href="#i-dc"/></svg><b>Discord</b></a>
         <div class="dcs-online" id="dcsOnline"></div>
@@ -501,7 +507,36 @@
       try { localStorage.setItem('mb_banner_last', pick); } catch (e) {}
       document.getElementById('bannerImg').src = pick;
     })();
-    </script>
+    /* when the channel is live on YouTube, the stream takes over the homepage banner */
+    (function(){
+      var shot = document.getElementById('heroShot'), banner = shot.innerHTML, eb = document.querySelector('.hero .eyebrow'), lede = document.querySelector('.hero .lede');
+      var ebText = eb.textContent, ledeText = lede.textContent, pill = document.querySelector('.hero .links .pill'), pillHref = pill.href, pillText = pill.textContent, cur = null;
+      function set(d){
+        if (d && d.live && /^[\w-]{11}$/.test(d.videoId)) {
+          if (cur === d.videoId) return; cur = d.videoId;
+          shot.classList.add('live');
+          shot.innerHTML = '<span class="live-tag"><i></i>LIVE</span>';
+          var f = document.createElement('iframe');
+          f.src = 'https://www.youtube.com/embed/' + d.videoId + '?autoplay=1&mute=1&playsinline=1';
+          f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.title = 'MonkeyBoyz live stream';
+          shot.appendChild(f);
+          eb.textContent = '🔴 Live now on YouTube'; eb.classList.add('is-live');
+          lede.textContent = d.title || 'We\'re live right now. Come hang out.';
+          pill.href = 'https://www.youtube.com/watch?v=' + d.videoId; pill.textContent = 'Join the stream';
+        } else if (cur) {
+          cur = null; shot.classList.remove('live'); shot.innerHTML = banner;
+          eb.textContent = ebText; eb.classList.remove('is-live'); lede.textContent = ledeText; pill.href = pillHref; pill.textContent = pillText;
+        }
+      }
+      function check(){
+        if (document.hidden || !window.MB_API) return;
+        fetch(window.MB_API + '?action=live').then(function(r){ return r.json(); }).then(set).catch(function(){});
+      }
+      window.MBLive = { set: set, check: check };
+      setTimeout(check, 1200); setInterval(check, 90000);
+      document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
+    })();
+</script>
   </section>
 
   <section class="sec">
@@ -726,11 +761,11 @@
 
 <script src="games/blocks.js?v=15"></script>
 <script src="games/flash.js?v=4"></script>
-<script src="games/cards.js?v=9"></script>
+<script src="games/cards.js?v=10"></script>
 <script src="games/arcade.js?v=1"></script>
 <script src="games/monkeydle.js?v=2"></script>
 <script src="games/nyt.js?v=1"></script>
-<script src="games/alerts.js?v=1"></script>
+<script src="games/alerts.js?v=2"></script>
 <script src="games/games.js?v=17"></script>
 <script>
 /* =====================================================================
@@ -965,7 +1000,7 @@ function renderVote(){
     nomineesFor(c).forEach((n, ni) => {
       const b = el('button','nom'); b.type = 'button';
       const art = el('div','art');
-      const vid = c.videos && safeUrl(c.videos[n.name]);
+      const vid = safeUrl(n.video || (c.videos && c.videos[n.name]) || '');
       const thumb = n.img ? safeUrl(n.img) : vid ? vidThumb(vid) : '';
       if (thumb) { const im = new Image(); im.src = thumb; im.alt = ''; im.loading = 'lazy'; art.appendChild(im); } else art.textContent = ni + 1;
       b.appendChild(art); b.appendChild(el('div','nm', n.name)); b.appendChild(el('div','check','✓'));
